@@ -64,7 +64,7 @@ jobs:
 
       # VULNERABILITY (unpinned-uses / Pinned-Dependencies):
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: insecure-test-logs
           path: app/
