@@ -38,7 +38,7 @@ jobs:
       # Checking out `github.event.pull_request.head.sha` inside
       # `pull_request_target` executes untrusted fork code with base secrets.
       - name: Checkout untrusted PR head
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
 
