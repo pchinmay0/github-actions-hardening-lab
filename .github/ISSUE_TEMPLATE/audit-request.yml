@@ -1,0 +1,27 @@
+name: "CI/CD Security Audit Request"
+description: "Submit a public GitHub repository to be audited by zizmor and OpenSSF Scorecard."
+title: "[Audit Request] "
+labels: ["audit-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit any **public** GitHub repository to run an automated `zizmor` + OpenSSF Scorecard security audit.
+        Replace the title suffix above with `owner/repo` (for example: `[Audit Request] pallets/flask`) and fill in the repository field below.
+
+  - type: input
+    id: target_repo
+    attributes:
+      label: "Target Public Repository (`owner/repo`)"
+      description: "Enter the repository in `owner/repo` format (no trailing slash, no `.git`). Must be a public GitHub repository."
+      placeholder: "owner/repo"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm_public
+    attributes:
+      label: "Confirmation"
+      options:
+        - label: "I confirm the target repository is public and I am requesting an automated static workflow audit."
+          required: true

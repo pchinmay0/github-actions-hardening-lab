@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuditGate CI/CD — Self-Service GitHub Actions Security Portal</title>
+  <meta name="description" content="Audit any public GitHub repository with zizmor and OpenSSF Scorecard on GitHub Free Tier." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <span class="brand-title">AuditGate CI/CD</span>
+            <span class="brand-badge">zizmor + Scorecard</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <span id="host-pill" class="host-pill" title="Target GitHub repository hosting the scanner workflow">
+            Host: <code id="host-display">detecting...</code>
+          </span>
+          <button id="toggle-settings-btn" class="btn btn-ghost btn-sm" type="button" aria-expanded="false" aria-controls="settings-drawer">
+            Configure Host
+          </button>
+          <a id="repo-link" class="btn btn-ghost btn-sm" href="https://github.com" target="_blank" rel="noopener noreferrer">
+            GitHub Repo
+          </a>
+        </div>
+      </div>
+
+      <!-- Collapsible Host Configuration Drawer (for localhost / custom forks) -->
+      <div id="settings-drawer" class="settings-drawer hidden" role="region" aria-label="Scanner Host Configuration">
+        <div class="settings-inner">
+          <div class="settings-copy">
+            <strong>Portal Host Repository</strong>
+            <span>Auto-detected on <code>*.github.io</code>. Set manually when running locally.</span>
+          </div>
+          <form id="settings-form" class="settings-form">
+            <input id="host-owner-input" type="text" placeholder="owner (e.g. octocat)" aria-label="Host GitHub owner" required />
+            <span class="slash">/</span>
+            <input id="host-repo-input" type="text" placeholder="repo (e.g. auditgate-CICD)" aria-label="Host GitHub repository" required />
+            <button type="submit" class="btn btn-secondary btn-sm">Save Host</button>
+            <button id="reset-host-btn" type="button" class="btn btn-ghost btn-sm">Auto-Detect</button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Hero & Interactive Audit Input Card -->
+      <section class="hero-card">
+        <div class="hero-header">
+          <span class="eyebrow">100% GitHub Free Tier · Zero-Backend Architecture</span>
+          <h1>Self-Service CI/CD Security Audit</h1>
+          <p class="hero-subtitle">
+            Submit any public GitHub repository to run static workflow analysis with <strong>zizmor</strong> and supply-chain posture checks via <strong>OpenSSF Scorecard</strong>.
+          </p>
+        </div>
+
+        <form id="audit-form" class="audit-form" novalidate>
+          <div class="input-group">
+            <label for="repo-input" class="sr-only">Public GitHub Repository</label>
+            <div class="input-wrapper">
+              <span class="input-prefix" aria-hidden="true">github.com/</span>
+              <input
+                id="repo-input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="owner/repo or https://github.com/owner/repo"
+                aria-describedby="input-feedback"
+              />
+            </div>
+            <button id="run-audit-btn" type="submit" class="btn btn-primary">
+              Run Security Audit
+            </button>
+            <button id="demo-btn" type="button" class="btn btn-secondary">
+              Preview Demo Report
+            </button>
+          </div>
+
+          <div id="input-feedback" class="input-feedback" aria-live="polite">
+            Enter a public repository such as <code>pallets/flask</code> or paste its full GitHub URL.
+          </div>
+        </form>
+
+        <!-- Live Polling Banner -->
+        <div id="polling-banner" class="polling-banner hidden" role="status" aria-live="polite">
+          <div class="polling-info">
+            <span class="spinner" aria-hidden="true"></span>
+            <div>
+              <strong>Waiting for GitHub Actions audit on <code id="polling-repo-name"></code></strong>
+              <p id="polling-status-text">Submit the pre-filled Issue in the new tab. This dashboard polls automatically every 10 seconds.</p>
+            </div>
+          </div>
+          <div class="polling-actions">
+            <button id="poll-now-btn" type="button" class="btn btn-ghost btn-sm">Refresh Now</button>
+            <button id="stop-poll-btn" type="button" class="btn btn-ghost btn-sm">Dismiss</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Grid: Report View + Recent Community Audits -->
+      <div class="dashboard-grid">
+        <!-- Left/Primary: Audit Report Panel -->
+        <section class="report-panel" aria-label="Security Audit Report">
+          <!-- Empty State -->
+          <div id="empty-state" class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <path d="M9 9h6M9 13h6M9 17h4"/>
+              </svg>
+            </div>
+            <h2>No Audit Loaded Yet</h2>
+            <p>
+              Enter a public repository above to trigger a live scan, select a recent scan from the community feed, or click <strong>Preview Demo Report</strong> to explore the Before vs. After findings view.
+            </p>
+          </div>
+
+          <!-- Active Report Content -->
+          <div id="report-content" class="report-content hidden">
+            <div class="report-header">
+              <div class="report-title-group">
+                <div class="report-meta-row">
+                  <span id="report-source-badge" class="badge badge-info">LIVE SCAN</span>
+                  <span id="report-timestamp" class="muted-text"></span>
+                </div>
+                <h2 id="report-repo-title" class="report-repo-title"></h2>
+                <a id="report-run-link" class="report-run-link" href="#" target="_blank" rel="noopener noreferrer">
+                  View GitHub Actions Run &amp; Artifacts &rarr;
+                </a>
+              </div>
+
+              <div class="grade-box">
+                <span class="grade-label">Security Grade</span>
+                <div id="report-grade" class="grade-badge grade-a">A</div>
+              </div>
+            </div>
+
+            <!-- Export Toolbar -->
+            <div class="export-bar">
+              <button id="copy-md-btn" type="button" class="btn btn-secondary btn-sm">
+                Copy Markdown Report
+              </button>
+              <button id="download-json-btn" type="button" class="btn btn-secondary btn-sm">
+                Download JSON Report
+              </button>
+            </div>
+
+            <!-- Metric Summary Cards -->
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <span class="metric-label">Total Findings</span>
+                <strong id="metric-total" class="metric-value">0</strong>
+              </div>
+              <div class="metric-card metric-high">
+                <span class="metric-label">High / Critical</span>
+                <strong id="metric-high" class="metric-value">0</strong>
+              </div>
+              <div class="metric-card metric-medium">
+                <span class="metric-label">Medium / Low</span>
+                <strong id="metric-medlow" class="metric-value">0</strong>
+              </div>
+              <div class="metric-card metric-scorecard">
+                <span class="metric-label">OpenSSF Scorecard</span>
+                <strong id="metric-scorecard" class="metric-value">—</strong>
+              </div>
+            </div>
+
+            <!-- Detailed Findings -->
+            <div class="section-block">
+              <div class="section-header">
+                <h3>Detailed <code>zizmor</code> Findings</h3>
+                <span id="findings-count-pill" class="count-pill">0</span>
+              </div>
+              <div id="findings-list" class="findings-list"></div>
+            </div>
+
+            <!-- OpenSSF Scorecard Checks -->
+            <div id="scorecard-section" class="section-block hidden">
+              <div class="section-header">
+                <h3>OpenSSF Scorecard Checks</h3>
+                <span id="scorecard-date" class="muted-text"></span>
+              </div>
+              <div id="scorecard-checks" class="scorecard-checks"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right/Sidebar: Recent Community Audits -->
+        <aside class="sidebar-panel" aria-label="Recent Community Audits">
+          <div class="sidebar-header">
+            <h3>Recent Community Audits</h3>
+            <button id="refresh-feed-btn" type="button" class="btn btn-ghost btn-xs">Refresh</button>
+          </div>
+          <p id="feed-status" class="feed-status">Loading recent scans from GitHub Issues...</p>
+          <ul id="recent-audits-list" class="recent-list"></ul>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span>Powered by <strong>zizmor</strong>, <strong>OpenSSF Scorecard</strong>, and <strong>GitHub Actions</strong>.</span>
+      <span><a href="remediation-guide.md">Remediation Guide</a></span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
